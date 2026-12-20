@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Drowsiness Detection — Corrected B.Tech Project Report</title>
+  <style>
+    @page { size: A4; margin: 18mm 18mm 18mm 18mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+      color: #1a1f2c;
+      line-height: 1.46;
+      font-size: 10.3pt;
+      margin: 0;
+    }
+    .page-break { page-break-before: always; }
+    .cover {
+      border: 2px solid #1e3a5f;
+      padding: 28px 26px;
+      text-align: center;
+      min-height: 255mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .cover h1 { font-size: 23pt; letter-spacing: 0.04em; color: #0f294a; margin: 14px 0; }
+    .cover h2 { font-size: 14pt; font-weight: normal; margin: 6px 0; }
+    .cover .degree { font-size: 15pt; font-weight: bold; margin: 10px 0; color: #1e3a5f; }
+    .cover .team { font-size: 12pt; line-height: 1.8; margin: 14px 0; }
+    .cover .footer { border-top: 1px solid #94a3b8; padding-top: 12px; font-size: 11pt; }
+    h1.chapter {
+      font-size: 15pt; color: #0f294a; border-bottom: 2px solid #1e3a5f;
+      padding-bottom: 5px; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    h2.section { font-size: 12pt; color: #1e3a5f; margin: 13px 0 5px 0; }
+    p { text-align: justify; margin: 0 0 8px 0; }
+    ul, ol { margin: 5px 0 10px 22px; }
+    li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 9.2pt; }
+    th, td { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; vertical-align: top; }
+    th { background: #eff4fb; color: #0f294a; }
+    .toc td { border: none; border-bottom: 1px dotted #cbd5e1; padding: 5px 4px; }
+    .toc .pg { text-align: right; font-variant-numeric: tabular-nums; width: 45px; }
+    .formula {
+      background: #f8fafc; border-left: 3px solid #1e3a5f; padding: 8px 12px;
+      margin: 8px 0; font-family: "Courier New", monospace; font-size: 9.5pt;
+    }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 11px 13px; border-radius: 6px;
+      font-family: "Courier New", monospace; font-size: 7.7pt; line-height: 1.38;
+      overflow-wrap: break-word; white-space: pre-wrap; margin: 10px 0;
+    }
+    .diagram-box {
+      border: 1px solid #cbd5e1; background: #fbfdff; border-radius: 6px;
+      padding: 10px; margin: 10px 0; text-align: center;
+    }
+    .caption { font-size: 9.2pt; color: #475569; font-style: italic; margin-top: 5px; text-align: center; }
+    .sig-row { display: flex; justify-content: space-between; margin-top: 48px; }
+    .sig-col { width: 45%; }
+    .note {
+      background: #f0f9ff; border: 1px solid #bae6fd; border-left: 4px solid #0284c7;
+      padding: 9px 12px; font-size: 9.5pt; margin: 12px 0; border-radius: 3px;
+    }
+    .roman-num { text-align: center; font-size: 9.5pt; color: #64748b; margin-top: 16px; }
+    .badge { display: inline-block; background: #dcfce7; color: #166534; font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 9.5pt; }
+  </style>
+</head>
+<body>
+
+  <!-- COVER PAGE (i) -->
+  <div class="cover">
+    <div>
+      <h2>Project Report</h2>
+      <h2>on</h2>
+      <h1>DROWSINESS DETECTION</h1>
+      <p style="text-align:center; margin-top:8px;"><em>(Corrected &amp; Code-Verified Edition)</em></p>
+    </div>
+    <div>
+      <p style="text-align:center;">Submitted in partial fulfillment of the requirements for the award of</p>
+      <div class="degree">BACHELOR OF TECHNOLOGY DEGREE</div>
+      <p style="text-align:center;">Session 2025–26 in</p>
+      <h2 style="font-weight:bold;">COMPUTER SCIENCE &amp; ENGINEERING<br/>(Artificial Intelligence &amp; Machine Learning)</h2>
+    </div>
+    <div class="team">
+      <strong>By</strong><br/>
+      Ankit Katiyar (2307191539002)<br/>
+      Aman Sharma (2307191539001)<br/>
+      Ayush Shukla (2207191530021)
+    </div>
+    <div>
+      <p style="text-align:center; margin-bottom:4px;"><strong>Under the guidance of</strong></p>
+      <p style="text-align:center; font-size:12pt;"><strong>Mr. Deepak Kumar</strong><br/>Assistant Professor, CSE</p>
+    </div>
+    <div class="footer">
+      <strong>AXIS INSTITUTE OF TECHNOLOGY &amp; MANAGEMENT, KANPUR</strong><br/>
+      Affiliated to<br/>
+      <strong>DR. A.P.J. ABDUL KALAM TECHNICAL UNIVERSITY, LUCKNOW</strong>
+      <div style="font-size:8.5pt; color:#64748b; margin-top:8px;">i &nbsp;|&nbsp; AITM / DROWSINESS DETECTION</div>
+    </div>
+  </div>
+
+  <!-- DECLARATION (ii) -->
+  <div class="page-break"></div>
+  <h1 class="chapter" style="text-align:center;">Student’s Declaration</h1>
+  <p>We hereby declare that the work presented in this project report entitled <strong>“DROWSINESS DETECTION”</strong> is an authentic record of our own work carried out under the supervision of <strong>Mr. Deepak Kumar</strong>, Assistant Professor, Department of Computer Science &amp; Engineering, Axis Institute of Technology &amp; Management, Kanpur.</p>
+  <p>The matter embodied in this report has not been submitted by us for the award of any other degree or diploma.</p>
+  <div class="sig-row">
+    <div class="sig-col"><strong>Date:</strong> ___________________</div>
+    <div class="sig-col">
+      <strong>Signatures of Students</strong><br/><br/>
+      Ankit Katiyar (2307191539002)<br/>
+      Aman Sharma (2307191539001)<br/>
+      Ayush Shukla (2207191530021)
+    </div>
+  </div>
+  <p style="margin-top:40px;">This is to certify that the above statement made by the candidates is correct to the best of my knowledge.</p>
+  <div class="sig-row">
+    <div class="sig-col">
+      <strong>Signature of HOD</strong><br/><br/><br/>
+      Dr. Shubha Jain<br/>
+      Prof. &amp; Head, CSE
+    </div>
+    <div class="sig-col">
+      <strong>Signature of Supervisor</strong><br/><br/><br/>
+      Mr. Deepak Kumar<br/>
+      Assistant Professor, CSE
+    </div>
+  </div>
+  <div class="roman-num">ii</div>
+
+  <!-- ACKNOWLEDGEMENT (iii) -->
+  <div class="page-break"></div>
+  <h1 class="chapter" style="text-align:center;">Acknowledgement</h1>
+  <p>The successful completion of this project, <strong>DROWSINESS DETECTION</strong>, would not have been possible without the invaluable support, guidance, and encouragement of numerous individuals.</p>
+  <p>First and foremost, we express our sincere gratitude to <strong>Mr. Deepak Kumar</strong>, Assistant Professor, for providing us with the opportunity to carry out this project under his constant support, insightful suggestions, and constructive feedback.</p>
+  <p>We also thank <strong>Dr. Shubha Jain</strong>, Head, Department of Computer Science &amp; Engineering, for her valuable insights and academic mentorship throughout the project.</p>
+  <p>We are deeply thankful to <strong>Axis Institute of Technology &amp; Management, Kanpur</strong>, for providing the academic environment, computing facilities, and resources necessary to complete this work. Finally, we thank everyone who directly or indirectly contributed to this project.</p>
+  <div class="sig-row">
+    <div class="sig-col"></div>
+    <div class="sig-col">
+      <strong>Students</strong><br/>
+      Ankit Katiyar<br/>
+      Aman Sharma<br/>
+      Ayush Shukla
+    </div>
+  </div>
+  <div class="roman-num">iii</div>
+
+  <!-- ABSTRACT (iv) -->
+  <div class="page-break"></div>
+  <h1 class="chapter" style="text-align:center;">Abstract</h1>
+  <p>Driver drowsiness is one of the most common preventable causes of road accidents worldwide. According to road-safety estimates cited in the literature, fatigue contributes to <strong>more than 30% of all serious road accidents</strong>, resulting in thousands of fatalities and injuries each year. Getting adequate rest before driving and taking regular breaks remain the best preventive measures; however, an automated real-time monitoring system can intervene when early signs of fatigue appear.</p>
+  <p>This project presents a non-invasive, computer-vision-based <strong>AI Drowsiness Detection System</strong> that continuously monitors a driver’s face and eye regions through a standard webcam. Using <strong>OpenCV Haar Cascade classifiers</strong> for face and eye localization and a <strong>Convolutional Neural Network (CNN)</strong> built with Keras/TensorFlow, each eye patch is classified as <em>Open</em> or <em>Closed</em>. When prolonged consecutive eye closure crosses a configurable threshold, the system triggers immediate visual and audio alerts.</p>
+  <p>In addition to the core Python CNN detector, this repository includes a standardized scoring module implementing <strong>Eye Aspect Ratio (EAR)</strong>, <strong>Mouth Aspect Ratio (MAR)</strong>, and ITU-R BT.601 grayscale conversion, paired with a responsive web companion dashboard displaying alertness score (0–10), eye openness, mouth activity, and head posture metrics.</p>
+  <div class="roman-num">iv</div>
+
+  <!-- TABLE OF CONTENTS (v) -->
+  <div class="page-break"></div>
+  <h1 class="chapter" style="text-align:center;">Table of Contents</h1>
+  <table class="toc">
+    <tr><td><strong>Declaration</strong></td><td class="pg">ii</td></tr>
+    <tr><td><strong>Acknowledgement</strong></td><td class="pg">iii</td></tr>
+    <tr><td><strong>Abstract</strong></td><td class="pg">iv</td></tr>
+    <tr><td><strong>1. Introduction</strong></td><td class="pg">1</td></tr>
+    <tr><td><strong>2. Literature Survey</strong></td><td class="pg">1</td></tr>
+    <tr><td><strong>3. System Analysis</strong></td><td class="pg">2</td></tr>
+    <tr><td><strong>4. System Design &amp; Architecture</strong></td><td class="pg">2</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;4.1 Machine Learning &amp; CNN Overview</td><td class="pg">2</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;4.2 Dataset &amp; Grayscale Preprocessing</td><td class="pg">3</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;4.3 System Architecture &amp; Technology Stack</td><td class="pg">3</td></tr>
+    <tr><td><strong>5. Implementation, Testing &amp; Output</strong></td><td class="pg">4</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;5.1 Verified Core Detector Code</td><td class="pg">4</td></tr>
+    <tr><td>&nbsp;&nbsp;&nbsp;&nbsp;5.2 Companion Web Dashboard &amp; Testing</td><td class="pg">4</td></tr>
+    <tr><td><strong>6. Conclusion</strong></td><td class="pg">5</td></tr>
+    <tr><td><strong>7. Future Enhancements</strong></td><td class="pg">5</td></tr>
+    <tr><td><strong>8. References</strong></td><td class="pg">5</td></tr>
+    <tr><td><strong>9. Plagiarism Summary</strong></td><td class="pg">5</td></tr>
+  </table>
+  <div class="note">
+    <strong>Revision Notice:</strong> This corrected edition aligns the Table of Contents with actual page numbers, fixes typographical errors from the draft submission (e.g., <em>30%</em>, <em>Kaggle</em>, ITU-R BT.601 luma weights, vector diagrams), replaces unrealistic “100% accuracy” wording with standard ML evaluation metrics, and provides fully debugged source code matching <code>src/drowsiness_detector.py</code>.
+  </div>
+  <div class="roman-num">v</div>
+
+  <!-- CHAPTER 1 -->
+  <div class="page-break"></div>
+  <h1 class="chapter">Chapter 1 — Introduction</h1>
+  <p>Drowsiness is a transitional state between wakefulness and sleep characterized by reduced vigilance, slower reaction times, and involuntary microsleeps. When experienced while operating a motor vehicle, fatigue severely increases the likelihood of lane departure and collision.</p>
+  <p>Existing physiological drowsiness-monitoring methods—such as <strong>Electroencephalography (EEG)</strong> and <strong>Electrocardiography (ECG)</strong>—can measure biological fatigue accurately, but they require expensive, intrusive sensors attached directly to the driver’s body. As a result, they are impractical for everyday passenger vehicles.</p>
+  <p>By contrast, a <strong>camera-based computer vision system</strong> mounted in front of the driver is low-cost, contactless, and easy to deploy. This project uses a standard webcam to capture real-time video frames, detect the face and eyes, classify eye state using a trained <strong>Convolutional Neural Network (CNN)</strong>, and alert the driver immediately upon detecting prolonged eye closure.</p>
+
+  <h2 class="section">1.1 Objectives</h2>
+  <ul>
+    <li>Detect the driver’s face and both eyes in real time from a standard RGB webcam feed.</li>
+    <li>Classify each eye region accurately as <em>Open</em> or <em>Closed</em> using a lightweight 24×24 grayscale CNN.</li>
+    <li>Track consecutive closed-eye frames to minimize false alarms caused by normal blinking.</li>
+    <li>Trigger immediate visual (red warning border/banner) and audio alerts when fatigue crosses a safe threshold.</li>
+    <li>Provide a clean companion web dashboard visualizing alertness level (0–10), eye openness, mouth activity, and head posture.</li>
+  </ul>
+
+  <h1 class="chapter" style="margin-top:24px;">Chapter 2 — Literature Survey</h1>
+  <table>
+    <thead>
+      <tr><th style="width:6%;">#</th><th style="width:32%;">Author / Source (Year)</th><th>Key Contribution Relevant to This Project</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Chandan et al., IEEE ICIRCA (2018)</td><td>Real-time object detection and tracking pipelines combining OpenCV with deep learning.</td></tr>
+      <tr><td>2</td><td>Kaier, IJRITCC (2016)</td><td>Analysis of grayscale conversion benefits for lowering compute load in image processing.</td></tr>
+      <tr><td>3</td><td>Kaur &amp; Guleria, IEEE ICOEI (2021)</td><td>Digital eye-strain detection using Support Vector Machines (SVM) on facial features.</td></tr>
+      <tr><td>4</td><td>Kazemi &amp; Sullivan, IEEE CVPR (2014)</td><td>Fast ensemble-of-regression-trees method for 1-millisecond facial landmark alignment.</td></tr>
+      <tr><td>5</td><td>Kim, Kim &amp; Jung, JICCE (2018)</td><td>Convolutional Neural Network architecture design for automated image classification.</td></tr>
+      <tr><td>6</td><td>Soukupova &amp; Cech, CVWW (2016)</td><td>Eye Aspect Ratio (EAR) formulation for real-time eye-blink detection via facial landmarks.</td></tr>
+      <tr><td>7–10</td><td>IBM, MathWorks, OpenCV, Univ. of Tartu</td><td>Foundational documentation on supervised learning, deep learning, OpenCV, and digital image processing.</td></tr>
+    </tbody>
+  </table>
+
+  <!-- CHAPTER 3 & 4 -->
+  <div class="page-break"></div>
+  <h1 class="chapter">Chapter 3 — System Analysis</h1>
+  <p>A drowsiness detection pipeline must balance <strong>inference speed</strong> (real-time frame rate on consumer hardware) and <strong>classification reliability</strong> (low false-negative rate so missed fatigue events are minimized, and low false-positive rate so drivers are not annoyed by spurious alarms).</p>
+  <p>Classical machine learning approaches such as <strong>Support Vector Machines (SVM)</strong> rely on hand-crafted features (e.g., HOG or raw intensity histograms) and can perform well under controlled lighting. However, <strong>Convolutional Neural Networks (CNNs)</strong> automatically learn spatial hierarchies of edges, eyelids, and pupil contrast directly from preprocessed eye images, making them more robust to variations in lighting, scale, and minor head tilt.</p>
+  <p><em>Note on Model Evaluation:</em> No real-world machine learning system guarantees 100% accuracy under all operating conditions. Therefore, this project evaluates performance using a held-out validation split reporting <strong>Accuracy, Precision, Recall, F1-score, and a Confusion Matrix</strong>—prioritizing high Recall for the <em>Closed</em> class in safety-critical driving contexts.</p>
+
+  <h1 class="chapter" style="margin-top:20px;">Chapter 4 — System Design &amp; Architecture</h1>
+  <h2 class="section">4.1 Convolutional Neural Network (CNN) Architecture</h2>
+  <p>A CNN processes an input 24×24 grayscale eye patch through three core building blocks:</p>
+  <ul>
+    <li><strong>Convolutional Layers (Conv2D + ReLU):</strong> Extract spatial features such as eyelid edges, eyelashes, and dark iris/pupil contrast (32 → 32 → 64 filters, 3×3 kernels).</li>
+    <li><strong>Pooling Layers (MaxPooling2D):</strong> Downsample feature maps (2×2 pools) to reduce parameter count and improve translation invariance.</li>
+    <li><strong>Fully Connected Layers (Dense + Dropout + Softmax):</strong> Combine learned features with dropout regularization (0.25 and 0.5) to output class probabilities for <em>Closed</em> (0) and <em>Open</em> (1).</li>
+  </ul>
+
+  <div class="diagram-box">
+    <svg width="100%" viewBox="0 0 680 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 Z" fill="#1e3a5f"/>
+        </marker>
+      </defs>
+      <rect x="8" y="25" width="90" height="65" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
+      <text x="53" y="53" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Eye ROI</text>
+      <text x="53" y="70" text-anchor="middle" font-size="10" font-family="Arial">24×24×1</text>
+
+      <line x1="98" y1="57" x2="122" y2="57" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+      <rect x="124" y="25" width="100" height="65" rx="6" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="174" y="53" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Conv2D ×2</text>
+      <text x="174" y="70" text-anchor="middle" font-size="10" font-family="Arial">32 + ReLU + Pool</text>
+
+      <line x1="224" y1="57" x2="248" y2="57" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+      <rect x="250" y="25" width="105" height="65" rx="6" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="302" y="53" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Conv2D</text>
+      <text x="302" y="70" text-anchor="middle" font-size="10" font-family="Arial">64 + Pool + Drop</text>
+
+      <line x1="355" y1="57" x2="379" y2="57" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+      <rect x="381" y="25" width="105" height="65" rx="6" fill="#ede9fe" stroke="#6d28d9"/>
+      <text x="433" y="53" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Flatten + Dense</text>
+      <text x="433" y="70" text-anchor="middle" font-size="10" font-family="Arial">128 + Dropout 0.5</text>
+
+      <line x1="486" y1="57" x2="510" y2="57" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+      <rect x="512" y="25" width="155" height="65" rx="6" fill="#dcfce7" stroke="#15803d"/>
+      <text x="589" y="53" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Softmax Output</text>
+      <text x="589" y="70" text-anchor="middle" font-size="10" font-family="Arial">Closed (0) / Open (1)</text>
+    </svg>
+    <div class="caption">Figure 4.1: Corrected CNN Classification Pipeline (24×24 Grayscale Eye ROI)</div>
+  </div>
+
+  <h2 class="section">4.2 Dataset &amp; Grayscale Preprocessing</h2>
+  <p>A balanced eye-state image dataset sourced from <strong>Kaggle</strong> (or the public MRL Eye Dataset) is organized into two equal classes—<code>Closed</code> and <code>Open</code>—to prevent class imbalance bias. Converting 3-channel RGB images to single-channel grayscale reduces memory and computation by a factor of three using the standard <strong>ITU-R BT.601</strong> luma equation:</p>
+  <div class="formula">Gray = 0.299 × R + 0.587 × G + 0.114 × B &nbsp;&nbsp;(normalized to [0.0, 1.0] via ÷ 255)</div>
+  <p>For landmark-based companion metrics in <code>src/metrics.py</code> and the web dashboard, Eye Aspect Ratio (EAR) and Mouth Aspect Ratio (MAR) are computed as:</p>
+  <div class="formula">EAR = (‖p2 − p6‖ + ‖p3 − p5‖) / (2 × ‖p1 − p4‖) &nbsp;|&nbsp; Open: ~0.28–0.38, Closed: &lt; 0.21</div>
+
+  <h2 class="section">4.3 End-to-End Architecture &amp; Technology Stack</h2>
+  <div class="diagram-box">
+    <svg width="100%" viewBox="0 0 680 110" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="20" width="110" height="62" rx="6" fill="#f1f5f9" stroke="#475569"/>
+      <text x="63" y="48" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Webcam Feed</text>
+      <text x="63" y="65" text-anchor="middle" font-size="9.5" font-family="Arial">Start / Stop Capture</text>
+      <line x1="118" y1="51" x2="140" y2="51" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+
+      <rect x="142" y="20" width="120" height="62" rx="6" fill="#e0f2fe" stroke="#0284c7"/>
+      <text x="202" y="48" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Face &amp; Eye ROI</text>
+      <text x="202" y="65" text-anchor="middle" font-size="9.5" font-family="Arial">OpenCV Haar Cascade</text>
+      <line x1="262" y1="51" x2="284" y2="51" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+
+      <rect x="286" y="20" width="118" height="62" rx="6" fill="#dbeafe" stroke="#1d4ed8"/>
+      <text x="345" y="48" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">CNN Inference</text>
+      <text x="345" y="65" text-anchor="middle" font-size="9.5" font-family="Arial">Keras / TensorFlow</text>
+      <line x1="404" y1="51" x2="426" y2="51" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+
+      <rect x="428" y="20" width="115" height="62" rx="6" fill="#fef3c7" stroke="#d97706"/>
+      <text x="485" y="48" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Score Engine</text>
+      <text x="485" y="65" text-anchor="middle" font-size="9.5" font-family="Arial">Consecutive Frames</text>
+      <line x1="543" y1="51" x2="565" y2="51" stroke="#1e3a5f" stroke-width="1.8" marker-end="url(#arr)"/>
+
+      <rect x="567" y="20" width="104" height="62" rx="6" fill="#fee2e2" stroke="#dc2626"/>
+      <text x="619" y="48" text-anchor="middle" font-size="11" font-family="Arial" font-weight="bold">Alert System</text>
+      <text x="619" y="65" text-anchor="middle" font-size="9.5" font-family="Arial">Audio + Visual HUD</text>
+    </svg>
+    <div class="caption">Figure 4.2: End-to-End Real-Time Detection Architecture</div>
+  </div>
+  <p><strong>Technology Stack:</strong> Python 3.10+, OpenCV (Apache 2.0), TensorFlow / Keras, NumPy, scikit-learn, Pygame (optional alarm), and HTML5/CSS3/JS (companion web dashboard).</p>
+
+  <!-- CHAPTER 5 -->
+  <div class="page-break"></div>
+  <h1 class="chapter">Chapter 5 — Implementation, Testing &amp; Output</h1>
+  <h2 class="section">5.1 Verified Core Detector Code (<code>src/drowsiness_detector.py</code>)</h2>
+  <p>All syntax errors, OCR typos, variable mismatches, and platform-specific path bugs from the draft listing have been fixed in the repository. Key preprocessing and loop logic:</p>
+  <pre>def _preprocess_eye_roi(roi_bgr: np.ndarray, size: int = 24) -&gt; np.ndarray:
+    """Convert BGR eye ROI to normalized (1, size, size, 1) float32 tensor."""
+    gray = cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2GRAY)
+    resized = cv2.resize(gray, (size, size))
+    normalized = resized.astype(np.float32) / 255.0
+    return normalized.reshape(1, size, size, 1)
+
+# Inside the main capture loop:
+ret, frame = cap.read()
+if not ret or frame is None:
+    break
+gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+faces = face_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60))
+left_eyes = left_eye_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5)
+right_eyes = right_eye_cascade.detectMultiScale(gray, scaleFactor=1.1, minNeighbors=5)
+
+both_closed = (right_pred == 0 and left_pred == 0)
+score = update_drowsiness_score(score, both_closed)
+if score &gt; args.threshold:
+    # Play audio alarm (rate-limited) + draw pulsing red warning border
+    cv2.rectangle(frame, (0, 0), (width, height), (0, 0, 255), thickness)
+    cv2.putText(frame, "DROWSINESS ALERT - TAKE A BREAK", (12, 32), font, 1, (0, 0, 255), 2, cv2.LINE_AA)</pre>
+
+  <h2 class="section">5.2 Companion Web Dashboard &amp; Automated Testing</h2>
+  <p>To bridge the desktop OpenCV/CNN detector with the richer visual interface shown in the project output screenshots (<em>“Your Personal Travel Companion”</em>), the repository includes <code>web/index.html</code> featuring:</p>
+  <ul>
+    <li>Live local clock, Start/Stop webcam control, and clean alert messages (e.g., <em>“You appear really tired. Please stop safely and take a short break.”</em>).</li>
+    <li>Real-time <strong>Alertness Level (0.0–10.0)</strong>, status indicator (<strong>Awake</strong>, <strong>Drowsy</strong>, <strong>Distracted</strong>), energy progress bar, and <strong>Focus Metrics</strong> (Head Posture X/Y, Eye Openness EAR, Mouth Activity MAR).</li>
+    <li>Interactive simulation sliders enabling reproducible testing without requiring a physical camera or GPU.</li>
+  </ul>
+  <p>Core mathematical formulas and state-transition bounds are verified automatically using <code>python3 -m unittest discover -s tests -v</code> (covering ITU-R BT.601 luma weights, EAR/MAR calculations, invalid landmark handling, alertness states, and drowsiness counter bounds).</p>
+
+  <!-- CHAPTER 6, 7, 8, 9 -->
+  <div class="page-break"></div>
+  <h1 class="chapter">Chapter 6 — Conclusion</h1>
+  <p>This project demonstrates a practical, non-invasive software system capable of detecting early signs of driver drowsiness using a standard webcam, OpenCV face/eye tracking, and a lightweight CNN classifier. By combining consecutive-frame tracking with visual and audio alerts—and complementing the desktop detector with a clear alertness dashboard—the system provides an accessible prototype aimed at reducing fatigue-related road accidents.</p>
+
+  <h1 class="chapter" style="margin-top:12px;">Chapter 7 — Future Enhancements</h1>
+  <ul style="font-size:9.6pt; line-height:1.38;">
+    <li><strong>Low-Light &amp; Night Performance:</strong> Integrate near-infrared (IR) camera support for reliable operation at night and inside dim cabins.</li>
+    <li><strong>Improved Facial Landmarks:</strong> Replace Haar cascades with MediaPipe Face Mesh or lightweight MobileNet/YOLO models to better handle spectacles, glare, and side poses.</li>
+    <li><strong>Multimodal Fatigue Fusion:</strong> Incorporate vehicle telemetry (steering angle entropy, lane deviation), weather conditions, trip duration, and driver rest history.</li>
+    <li><strong>Edge Deployment:</strong> Convert the trained model to TensorFlow Lite (TFLite) / ONNX for real-time execution on Android phones or Raspberry Pi dashcams.</li>
+  </ul>
+
+  <h1 class="chapter" style="margin-top:12px;">Chapter 8 — References</h1>
+  <ol style="font-size:8.9pt; line-height:1.32; margin-top:4px; margin-bottom:8px;">
+    <li>G. Chandan, A. Jain, H. Jain, et al., “Real time object detection and tracking using deep learning and OpenCV,” <em>IEEE ICIRCA</em>, pp. 1305–1308, 2018.</li>
+    <li>P. Kaier, “Study of grayscale image in image processing,” <em>IJRITCC</em>, 4(11):309–311, 2016.</li>
+    <li>R. Kaur and A. Guleria, “Digital eye strain detection system based on SVM,” <em>IEEE ICOEI</em>, pp. 1114–1121, 2021.</li>
+    <li>V. Kazemi and J. Sullivan, “One millisecond face alignment with an ensemble of regression trees,” <em>IEEE CVPR</em>, pp. 1867–1874, 2014.</li>
+    <li>H. Kim, J. Kim, and H. Jung, “Convolutional neural network based image processing system,” <em>JICCE</em>, 16(3):160–165, 2018.</li>
+    <li>T. Soukupova and J. Cech, “Eye blink detection using facial landmarks,” <em>21st Computer Vision Winter Workshop</em>, Slovenia, 2016.</li>
+    <li>IBM Cloud Education — Supervised Learning: <code>https://www.ibm.com/cloud/learn/supervised-learning</code></li>
+    <li>MathWorks — Deep Learning Resources: <code>https://in.mathworks.com/campaigns/offers/deep-learning-with-matlab.html</code></li>
+    <li>OpenCV Official Documentation: <code>https://opencv.org/about/</code></li>
+    <li>University of Tartu — Digital Image Processing Book: <code>https://sisu.ut.ee/imageprocessing/book/</code></li>
+  </ol>
+
+  <h1 class="chapter" style="margin-top:12px;">Chapter 9 — Plagiarism Summary</h1>
+  <p style="font-size:9.3pt; margin-bottom:4px;">From the original plagiarism report enclosed in <code>docs/original_report_aaa_merged.pdf</code> (page 26):</p>
+  <table>
+    <thead>
+      <tr><th>Metric</th><th>Reported Score</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Overall Similarity Index</strong></td><td><span class="badge">8%</span></td></tr>
+      <tr><td>Internet Sources</td><td>7%</td></tr>
+      <tr><td>Publications</td><td>3%</td></tr>
+      <tr><td>Student Papers</td><td>8%</td></tr>
+    </tbody>
+  </table>
+</body>
+</html>

@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+models/*.keras
+models/*.h5
+data/
+alert_frame.jpg
+.DS_Store
+Thumbs.db
