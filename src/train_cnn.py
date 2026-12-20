@@ -20,6 +20,11 @@ from pathlib import Path
 
 
 def build_cnn_model(input_shape=(24, 24, 1), num_classes: int = 2):
+    """Build the 24x24 grayscale CNN expecting raw [0, 255] float32 pixel inputs.
+
+    Pixel normalization lives inside the model via layers.Rescaling(1.0 / 255.0)
+    so training, validation, and desktop inference share a single scaling step.
+    """
     from tensorflow.keras import layers, models
 
     model = models.Sequential(

@@ -15,6 +15,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Syntax check
-        run: python -m py_compile src/metrics.py src/drowsiness_detector.py src/train_cnn.py tests/test_metrics.py
+        run: python -m py_compile src/metrics.py src/drowsiness_detector.py src/train_cnn.py tests/test_metrics.py tests/test_preprocessing.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

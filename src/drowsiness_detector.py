@@ -6,7 +6,8 @@ code listing of the original B.Tech report:
   - Fixed `Cascadeclassifier` -> `CascadeClassifier` and `CV2` -> `cv2`
   - Properly unpacks `ret, frame = cap.read()`
   - Uses consistent variable names (`r_eye` / `l_eye`) for grayscale, resize,
-    normalization, reshape, and prediction
+    scaling, reshape, and prediction (avoids double-normalizing models trained
+    by src/train_cnn.py, which embed layers.Rescaling(1.0 / 255.0))
   - Removes duplicate `VideoCapture(0)` re-opening bug
   - Handles missing Haar cascades, model file, or audio alarm gracefully
   - Uses `os.path.join` for cross-platform Windows/Linux paths
@@ -21,16 +22,15 @@ import time
 from pathlib import Path
 from typing import Optional
 
-import cv2
-import numpy as np
-
 from metrics import update_drowsiness_score
 
 LABELS = ("Closed", "Open")
 
 
-def _load_haar_cascade(custom_dir: Optional[str], filename: str) -> cv2.CascadeClassifier:
+def _load_haar_cascade(custom_dir: Optional[str], filename: str):
     """Load a Haar cascade from a custom directory or OpenCV's bundled data path."""
+    import cv2
+
     candidates = []
     if custom_dir:
         candidates.append(Path(custom_dir) / filename)
@@ -63,12 +63,32 @@ def _init_alarm(alarm_path: Optional[str]):
         return None
 
 
-def _preprocess_eye_roi(roi_bgr: np.ndarray, size: int = 24) -> np.ndarray:
-    """Convert BGR eye ROI to normalized (1, size, size, 1) float32 tensor."""
+def _model_has_rescaling_layer(model) -> bool:
+    """Return True if the loaded Keras model already embeds a Rescaling layer."""
+    for layer in getattr(model, "layers", ()):
+        if type(layer).__name__ == "Rescaling":
+            return True
+        if getattr(layer, "layers", None) and _model_has_rescaling_layer(layer):
+            return True
+    return False
+
+
+def _preprocess_eye_roi(roi_bgr, size: int = 24, rescale: bool = False):
+    """Convert BGR eye ROI to (1, size, size, 1) float32 tensor.
+
+    Defaults to raw [0, 255] values because src/train_cnn.py embeds
+    layers.Rescaling(1.0 / 255.0) inside the saved model. Pass rescale=True
+    only for external models trained without an internal Rescaling layer.
+    """
+    import cv2
+    import numpy as np
+
     gray = cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2GRAY)
     resized = cv2.resize(gray, (size, size))
-    normalized = resized.astype(np.float32) / 255.0
-    return normalized.reshape(1, size, size, 1)
+    tensor = resized.astype(np.float32)
+    if rescale:
+        tensor = tensor / 255.0
+    return tensor.reshape(1, size, size, 1)
 
 
 def parse_args() -> argparse.Namespace:
@@ -118,7 +138,9 @@ def main() -> int:
         )
         return 1
 
-    # Lazy import TensorFlow/Keras so `--help` and module inspection stay fast
+    # Lazy imports so `--help` and pure-Python unit tests run without heavy deps
+    import cv2
+    import numpy as np
     from tensorflow.keras.models import load_model
 
     face_cascade = _load_haar_cascade(args.cascades, "haarcascade_frontalface_alt.xml")
@@ -126,6 +148,12 @@ def main() -> int:
     right_eye_cascade = _load_haar_cascade(args.cascades, "haarcascade_righteye_2splits.xml")
 
     model = load_model(str(model_path))
+    has_internal_rescaling = _model_has_rescaling_layer(model)
+    rescale_input = not has_internal_rescaling
+    if has_internal_rescaling:
+        print("[INFO] Model embeds Rescaling layer; feeding raw [0, 255] float32 eye ROIs.")
+    else:
+        print("[INFO] No Rescaling layer detected; normalizing eye ROIs to [0, 1].")
     alarm_sound = _init_alarm(args.alarm)
 
     cap = cv2.VideoCapture(args.camera)
@@ -167,7 +195,7 @@ def main() -> int:
                 r_eye = frame[y : y + h, x : x + w]
                 if r_eye.size == 0:
                     continue
-                probs = model.predict(_preprocess_eye_roi(r_eye), verbose=0)
+                probs = model.predict(_preprocess_eye_roi(r_eye, rescale=rescale_input), verbose=0)
                 right_pred = int(np.argmax(probs[0]))
                 cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 200, 120), 1)
                 break
@@ -177,7 +205,7 @@ def main() -> int:
                 l_eye = frame[y : y + h, x : x + w]
                 if l_eye.size == 0:
                     continue
-                probs = model.predict(_preprocess_eye_roi(l_eye), verbose=0)
+                probs = model.predict(_preprocess_eye_roi(l_eye, rescale=rescale_input), verbose=0)
                 left_pred = int(np.argmax(probs[0]))
                 cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 200, 120), 1)
                 break
