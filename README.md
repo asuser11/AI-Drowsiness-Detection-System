@@ -1,5 +1,9 @@
 # AI Drowsiness Detection System
 
+![CI](https://github.com/asuser11/AI-Drowsiness-Detection-System/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+
 **B.Tech CSE (Artificial Intelligence & Machine Learning) — Final Year Project (Session 2025–26)**  
 Axis Institute of Technology & Management, Kanpur *(Affiliated to Dr. A.P.J. Abdul Kalam Technical University, Lucknow)*
 
