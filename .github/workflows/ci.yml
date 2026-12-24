@@ -15,6 +15,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Syntax check
-        run: python -m py_compile src/metrics.py src/drowsiness_detector.py src/train_cnn.py tests/test_metrics.py tests/test_preprocessing.py
+        run: python -m py_compile src/metrics.py src/perclos.py src/head_pose.py src/fusion.py src/vision_backend.py src/safety_rules.py src/telemetry.py src/server.py src/drowsiness_detector.py src/train_cnn.py tests/test_metrics.py tests/test_preprocessing.py tests/test_v3_engine.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+      - name: Headless simulator smoke test
+        run: |
+          python src/drowsiness_detector.py --simulate microsleep_episode --json
+          python src/drowsiness_detector.py --simulate bright_glare_sunlight --json

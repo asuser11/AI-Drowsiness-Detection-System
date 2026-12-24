@@ -3,3 +3,6 @@ numpy>=1.26.0
 tensorflow>=2.16.0
 scikit-learn>=1.4.0
 pygame>=2.5.0
+mediapipe>=0.10.14
+fastapi>=0.115.0
+uvicorn>=0.30.0

@@ -6,7 +6,10 @@ venv/
 .env
 models/*.keras
 models/*.h5
+models/*.tflite
 data/
+runs/
+*.jsonl
 alert_frame.jpg
 .DS_Store
 Thumbs.db

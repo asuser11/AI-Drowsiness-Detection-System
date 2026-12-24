@@ -3,258 +3,338 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Drowsiness Detection System — Driver Alertness Monitor</title>
+  <title>AI Drowsiness Detection System v3.0 — ADAS DMS Safety Cockpit</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --card: #141c33;
-      --border: #253052;
-      --text: #e8eefc;
-      --muted: #92a0c2;
+      --bg: #060a14;
+      --card: #0e1628;
+      --card-2: #141f36;
+      --border: #243252;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
       --awake: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
       --accent: #38bdf8;
+      --teal: #2dd4bf;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #172347, var(--bg) 55%);
+      background: radial-gradient(circle at top right, #122146, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
-      padding: 20px;
+      padding: 18px;
     }
-    .app { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .app { max-width: 1220px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
     header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 12px; padding: 14px 18px; background: var(--card);
       border: 1px solid var(--border); border-radius: 14px;
     }
-    .brand h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; }
-    .brand p { font-size: 0.8rem; color: var(--muted); }
-    .hdr-right { display: flex; align-items: center; gap: 16px; }
-    .meta { text-align: right; font-size: 0.78rem; color: var(--muted); }
-    .meta strong { display: block; color: var(--text); font-size: 0.9rem; }
+    .brand h1 { font-size: 1.22rem; font-weight: 800; letter-spacing: -0.015em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .hdr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .meta { text-align: right; font-size: 0.74rem; color: var(--muted); }
+    .meta strong { display: block; color: var(--text); font-size: 0.88rem; }
     button {
-      border: none; border-radius: 10px; padding: 10px 18px; font-weight: 600;
-      cursor: pointer; transition: opacity 0.15s;
+      border: 1px solid var(--border); border-radius: 9px; padding: 8px 13px;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer; background: var(--card-2); color: var(--text);
+      transition: all 0.15s;
     }
-    button:hover { opacity: 0.9; }
-    #toggleBtn { background: var(--accent); color: #061321; }
+    button:hover { border-color: var(--accent); }
+    button.active-sim { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: var(--accent); }
+    #toggleBtn { background: var(--accent); color: #051320; border: none; padding: 9px 16px; }
     #toggleBtn.running { background: var(--danger); color: #fff; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px;
+      font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .pill-ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .pill-warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }
+    .pill-danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.5); }
+    .pill-info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+
     .alert-banner {
       display: none; padding: 12px 16px; border-radius: 12px;
       font-weight: 600; border: 1px solid transparent; align-items: center; justify-content: space-between; gap: 12px;
     }
-    .alert-banner.drowsy { display: flex; background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+    .alert-banner.drowsy { display: flex; background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.55); color: #fecaca; }
     .alert-banner.distracted { display: flex; background: rgba(245, 158, 11, 0.16); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
-    .video-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 12px; position: relative; overflow: hidden;
+
+    .scenario-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 7px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px;
+    }
+    .scenario-bar span { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+
+    .top-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 14px; }
+    .video-card, .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
     }
     .video-wrap {
-      width: 100%; aspect-ratio: 16 / 9; max-height: 410px; background: #070b16;
+      width: 100%; aspect-ratio: 16 / 9; max-height: 310px; background: #050811;
       border-radius: 10px; display: flex; align-items: center; justify-content: center;
-      position: relative; overflow: hidden;
+      position: relative; overflow: hidden; border: 1px solid #1b2742;
     }
     video { width: 100%; height: 100%; object-fit: cover; display: none; transform: scaleX(-1); }
-    .placeholder { text-align: center; color: var(--muted); padding: 20px; font-size: 0.92rem; }
+    .placeholder { text-align: center; color: var(--muted); padding: 18px; font-size: 0.86rem; line-height: 1.5; }
     .badge {
-      position: absolute; top: 12px; left: 12px; padding: 5px 10px; border-radius: 999px;
-      font-size: 0.75rem; font-weight: 600; background: rgba(11, 16, 32, 0.78);
-      border: 1px solid var(--border);
+      position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; background: rgba(6, 10, 20, 0.84); border: 1px solid var(--border);
     }
-    .status-bar {
-      display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px;
+    .badge-right { left: auto; right: 10px; }
+
+    .status-strip {
+      display: grid; grid-template-columns: 1.2fr 0.9fr 0.9fr 0.8fr; gap: 12px; align-items: center;
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px;
     }
-    .status-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
-    #stateText { font-size: 1.55rem; font-weight: 700; color: var(--awake); }
+    .s-lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+    #stateText { font-size: 1.38rem; font-weight: 800; color: var(--awake); }
     #stateText.drowsy { color: var(--danger); }
-    #stateText.distracted { color: var(--warn); }
-    .score-val { font-size: 1.8rem; font-weight: 700; text-align: right; }
-    .score-val span { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+    #stateText.distracted, #stateText.early { color: var(--warn); }
+    .big-num { font-size: 1.45rem; font-weight: 800; font-family: ui-monospace, monospace; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+    .card h2 { font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); margin-bottom: 10px; font-weight: 700; }
+    .energy-track { height: 12px; border-radius: 999px; background: #080d1b; overflow: hidden; border: 1px solid var(--border); margin-bottom: 10px; }
+    .energy-fill { height: 100%; width: 85%; transition: width 0.2s, background 0.2s; background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e); }
+
+    .slider-row { display: grid; grid-template-columns: 140px 1fr 48px; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 0.79rem; color: var(--muted); }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .metric { background: var(--card-2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    .metric .lbl { font-size: 0.7rem; color: var(--muted); }
+    .metric .val { font-size: 1.08rem; font-weight: 700; margin-top: 2px; font-family: ui-monospace, monospace; }
+
+    .weight-row { margin-bottom: 8px; font-size: 0.76rem; }
+    .weight-head { display: flex; justify-content: space-between; margin-bottom: 3px; color: #cbd5e1; }
+    .w-bar-bg { height: 7px; border-radius: 999px; background: #091020; overflow: hidden; }
+    .w-bar { height: 100%; background: var(--accent); transition: width 0.25s; }
+
+    canvas { width: 100%; height: 185px; background: #060b16; border: 1px solid #1b2742; border-radius: 10px; display: block; }
+    footer { text-align: center; font-size: 0.74rem; color: var(--muted); padding: 6px 0; }
+    @media (max-width: 900px) {
+      .top-grid, .status-strip { grid-template-columns: 1fr; }
     }
-    .card h2 { font-size: 0.9rem; color: var(--muted); margin-bottom: 12px; font-weight: 600; }
-    .energy-track {
-      height: 16px; border-radius: 999px; background: #0a1020; overflow: hidden;
-      border: 1px solid var(--border); margin-bottom: 12px;
-    }
-    .energy-fill {
-      height: 100%; width: 85%; transition: width 0.25s, background 0.25s;
-      background: linear-gradient(90deg, #ef4444, #f59e0b, #22c55e);
-    }
-    .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .metric { background: #0f162a; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-    .metric .lbl { font-size: 0.74rem; color: var(--muted); }
-    .metric .val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
-    .slider-row { display: grid; grid-template-columns: 125px 1fr 48px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 0.82rem; color: var(--muted); }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    footer { text-align: center; font-size: 0.75rem; color: var(--muted); padding: 6px 0; }
   </style>
 </head>
 <body>
   <div class="app">
     <header>
       <div class="brand">
-        <h1>AI Drowsiness Detection System</h1>
-        <p>Your Personal Travel Companion — B.Tech CSE (AI &amp; ML)</p>
+        <h1>
+          AI Drowsiness &amp; Safety Cockpit v3.0
+          <span class="pill pill-info" id="safetyTierBadge">L0_NOMINAL</span>
+          <span class="pill pill-ok" id="sensorBadge">SENSOR: OPTIMAL</span>
+        </h1>
+        <p>Multi-Modal Neural Fusion · Adaptive Human-Nature Baseline · Day/Glare &amp; 850nm IR Night Adaptation</p>
       </div>
       <div class="hdr-right">
         <div class="meta">
-          <span>Local Time</span>
+          <span>Session Clock</span>
           <strong id="clock">--:--</strong>
         </div>
+        <button id="exportBtn" type="button">Export JSONL</button>
         <button id="toggleBtn" type="button">START CAMERA</button>
       </div>
     </header>
 
+    <div class="scenario-bar">
+      <span>Live Simulators:</span>
+      <button class="sim-btn" data-sc="alert_highway">Alert Highway</button>
+      <button class="sim-btn" data-sc="gradual_fatigue">Gradual Fatigue → PERCLOS</button>
+      <button class="sim-btn" data-sc="microsleep_episode">Microsleep Hazard (≥500ms)</button>
+      <button class="sim-btn" data-sc="distracted_phone_glance">Phone Distraction (Yaw)</button>
+      <button class="sim-btn" data-sc="low_light_degradation">Night Darkness (Low Light)</button>
+      <button class="sim-btn" data-sc="bright_glare_sunlight">Harsh Sunlight Glare</button>
+      <button id="stopSimBtn" style="margin-left:auto;">Manual Slider Mode</button>
+    </div>
+
     <div id="alertBanner" class="alert-banner" role="alert">
       <span id="alertMessage"></span>
-      <button id="muteBtn" type="button" style="background: rgba(255,255,255,0.14); color: #fff; padding: 6px 12px; font-size: 0.78rem;">Mute Alarm</button>
+      <button id="muteBtn" type="button" style="background: rgba(255,255,255,0.14); color: #fff;">Mute Alarm</button>
     </div>
 
-    <div class="video-card">
-      <div class="video-wrap">
-        <span class="badge" id="modeBadge">Simulation Mode</span>
-        <video id="webcam" autoplay playsinline muted></video>
-        <div class="placeholder" id="placeholder">
-          Click <strong>START CAMERA</strong> for live webcam preview, or adjust the simulation sliders below to test alertness states (Awake, Drowsy, Distracted).
-        </div>
-      </div>
-    </div>
-
-    <div class="status-bar">
+    <div class="status-strip">
       <div>
-        <div class="status-label">How are you feeling?</div>
+        <div class="s-lbl">Fused Human-Nature State</div>
         <div id="stateText">Awake</div>
       </div>
       <div>
-        <div class="status-label" style="text-align:right;">Alertness Level</div>
-        <div class="score-val"><span id="scoreVal" style="color:var(--text);font-size:1.8rem;font-weight:700;">8.5</span> <span>/ 10</span></div>
+        <div class="s-lbl">Alertness Score</div>
+        <div class="big-num"><span id="scoreVal">8.9</span> <span style="font-size:0.85rem;color:var(--muted);">/ 10</span></div>
+      </div>
+      <div>
+        <div class="s-lbl">Behavioral Vigilance Index</div>
+        <div class="big-num" style="color:var(--teal);"><span id="vigilanceVal">98.0</span> <span style="font-size:0.85rem;color:var(--muted);">/ 100</span></div>
+      </div>
+      <div>
+        <div class="s-lbl">PERCLOS (P80 Rolling)</div>
+        <div class="big-num" style="color:var(--warn);" id="perclosVal">0.0%</div>
       </div>
     </div>
 
-    <div class="grid">
+    <div class="top-grid">
+      <div class="video-card">
+        <div class="video-wrap">
+          <span class="badge" id="modeBadge">Simulation Mode</span>
+          <span class="badge badge-right" id="lightingBadge">OPTIMAL (Luma 130)</span>
+          <video id="webcam" autoplay playsinline muted></video>
+          <div class="placeholder" id="placeholder">
+            Click <strong>START CAMERA</strong> for live webcam monitoring, launch any <strong>Live Simulator</strong> scenario above, or tune individual Day/Night/Driving sliders below.
+          </div>
+        </div>
+      </div>
+
       <div class="card">
-        <h2>Energy Level &amp; Simulation Controls</h2>
+        <h2>Scrolling Telemetry Waveform (EAR · PERCLOS · Vigilance)</h2>
+        <canvas id="telemetryCanvas" width="520" height="185"></canvas>
+        <div style="display:flex;justify-content:space-between;font-size:0.73rem;color:var(--muted);margin-top:8px;">
+          <span><strong style="color:#38bdf8;">━</strong> Eye Aspect Ratio (EAR)</span>
+          <span><strong style="color:#f59e0b;">━</strong> PERCLOS P80</span>
+          <span><strong style="color:#2dd4bf;">━</strong> Vigilance (0–100)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h2>Human-Nature &amp; Optical Controls</h2>
         <div class="energy-track"><div class="energy-fill" id="energyFill"></div></div>
-        <div class="slider-row">
-          <label for="eyeSlider">Eye Openness</label>
-          <input id="eyeSlider" type="range" min="0.05" max="0.45" step="0.01" value="0.35" />
-          <span id="eyeLbl">0.35</span>
-        </div>
-        <div class="slider-row">
-          <label for="mouthSlider">Mouth Activity</label>
-          <input id="mouthSlider" type="range" min="0.00" max="0.90" step="0.01" value="0.00" />
-          <span id="mouthLbl">0.00</span>
-        </div>
-        <div class="slider-row">
-          <label for="yawSlider">Head Posture (X)</label>
-          <input id="yawSlider" type="range" min="0.00" max="1.30" step="0.01" value="0.10" />
-          <span id="yawLbl">0.10</span>
-        </div>
-        <div class="slider-row">
-          <label for="pitchSlider">Head Posture (Y)</label>
-          <input id="pitchSlider" type="range" min="0.00" max="1.30" step="0.01" value="0.10" />
-          <span id="pitchLbl">0.10</span>
-        </div>
-        <div class="slider-row">
-          <label for="closedSlider">Closed Frames</label>
-          <input id="closedSlider" type="range" min="0" max="15" step="1" value="0" />
-          <span id="closedLbl">0</span>
+        <div class="slider-row"><label for="eyeSlider">Eye Openness (EAR)</label><input id="eyeSlider" type="range" min="0.08" max="0.45" step="0.01" value="0.34" /><span id="eyeLbl">0.34</span></div>
+        <div class="slider-row"><label for="mouthSlider">Mouth Yawn (MAR)</label><input id="mouthSlider" type="range" min="0.00" max="0.90" step="0.01" value="0.14" /><span id="mouthLbl">0.14</span></div>
+        <div class="slider-row"><label for="yawSlider">Head Yaw (Turn)</label><input id="yawSlider" type="range" min="0.00" max="1.30" step="0.01" value="0.08" /><span id="yawLbl">0.08</span></div>
+        <div class="slider-row"><label for="pitchSlider">Head Pitch (Nod)</label><input id="pitchSlider" type="range" min="0.00" max="1.30" step="0.01" value="0.06" /><span id="pitchLbl">0.06</span></div>
+        <div class="slider-row"><label for="closedSlider">Closed Frames</label><input id="closedSlider" type="range" min="0" max="20" step="1" value="0" /><span id="closedLbl">0</span></div>
+        <div class="slider-row"><label for="lumaSlider">Cabin Light (0–255)</label><input id="lumaSlider" type="range" min="4" max="250" step="2" value="130" /><span id="lumaLbl">130</span></div>
+        <div class="slider-row"><label for="speedSlider">Vehicle Speed (km/h)</label><input id="speedSlider" type="range" min="0" max="140" step="5" value="70" /><span id="speedLbl">70</span></div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:8px;font-size:0.78rem;color:#cbd5e1;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="irToggle" /> 850nm IR Night Camera Active</label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="faceToggle" checked /> Face Visible</label>
         </div>
       </div>
 
       <div class="card">
-        <h2>Focus Metrics</h2>
-        <div class="metrics-grid">
-          <div class="metric"><div class="lbl">Head Posture (X)</div><div class="val" id="mYaw">0.10</div></div>
-          <div class="metric"><div class="lbl">Head Posture (Y)</div><div class="val" id="mPitch">0.10</div></div>
-          <div class="metric"><div class="lbl">Eye Openness (EAR)</div><div class="val" id="mEye">0.35</div></div>
-          <div class="metric"><div class="lbl">Mouth Activity (MAR)</div><div class="val" id="mMouth">0.00</div></div>
+        <h2>Confidence-Weighted Signal Fusion</h2>
+        <div class="weight-row">
+          <div class="weight-head"><span>Appearance CNN (24×24 Single-Scale)</span><span id="wCnnLbl">25%</span></div>
+          <div class="w-bar-bg"><div class="w-bar" id="wCnnBar" style="width:25%;background:#818cf8;"></div></div>
         </div>
-        <p style="font-size:0.78rem; color:var(--muted); margin-top:12px; line-height:1.45;">
-          Companion UI matching the report's dashboard output. For CNN inference on live webcam frames, run <code style="color:#c7d2fe;">python src/drowsiness_detector.py</code>.
-        </p>
+        <div class="weight-row">
+          <div class="weight-head"><span>Landmark Geometry (EAR + MAR)</span><span id="wGeomLbl">30%</span></div>
+          <div class="w-bar-bg"><div class="w-bar" id="wGeomBar" style="width:30%;background:#38bdf8;"></div></div>
+        </div>
+        <div class="weight-row">
+          <div class="weight-head"><span>Temporal PERCLOS &amp; Microsleep</span><span id="wTempLbl">30%</span></div>
+          <div class="w-bar-bg"><div class="w-bar" id="wTempBar" style="width:30%;background:#2dd4bf;"></div></div>
+        </div>
+        <div class="weight-row">
+          <div class="weight-head"><span>3D Head Pose &amp; Nod Tracking</span><span id="wPoseLbl">15%</span></div>
+          <div class="w-bar-bg"><div class="w-bar" id="wPoseBar" style="width:15%;background:#f59e0b;"></div></div>
+        </div>
+        <div class="metrics-grid" style="margin-top:12px;">
+          <div class="metric"><div class="lbl">Human Baseline EAR</div><div class="val" id="mBaseline">0.33 (th:0.23)</div></div>
+          <div class="metric"><div class="lbl">Behavior Pattern</div><div class="val" id="mPattern" style="font-size:0.86rem;">NOMINAL_FOCUSED</div></div>
+          <div class="metric"><div class="lbl">Head Yaw / Pitch</div><div class="val" id="mPose">3° / -1°</div></div>
+          <div class="metric"><div class="lbl">Safety Dispatch</div><div class="val" id="mDispatch" style="font-size:0.86rem;">STANDBY</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Edge &amp; Sensor Safety Diagnostics</h2>
+        <div class="metrics-grid" style="margin-bottom:10px;">
+          <div class="metric"><div class="lbl">Sensor Health</div><div class="val" id="mSensorCode" style="font-size:0.88rem;color:#4ade80;">OK</div></div>
+          <div class="metric"><div class="lbl">Exposure Mode</div><div class="val" id="mExposure" style="font-size:0.88rem;">NORMAL (γ=1.0)</div></div>
+          <div class="metric"><div class="lbl">Eye Aspect Ratio</div><div class="val" id="mEye">0.34</div></div>
+          <div class="metric"><div class="lbl">Mouth Aspect Ratio</div><div class="val" id="mMouth">0.14</div></div>
+        </div>
+        <div style="background:#080d1a;border:1px solid var(--border);border-radius:9px;padding:10px;font-family:ui-monospace,monospace;font-size:0.74rem;line-height:1.5;color:#cbd5e1;" id="actionBox">
+          Status nominal. For full webcam MediaPipe + CNN runtime, run:<br/>
+          <code>python src/drowsiness_detector.py --ir-camera --speed-kmh 70</code>
+        </div>
       </div>
     </div>
 
-    <footer>Team: Aman Sharma, Ankit Katiyar, Ayush Shukla — Guide: Mr. Deepak Kumar | AITM Kanpur (AKTU)</footer>
+    <footer>Team: Aman Sharma, Ankit Katiyar, Ayush Shukla — Guide: Mr. Deepak Kumar | AITM Kanpur (AKTU) | DMS Safety Architecture v3.0</footer>
   </div>
 
   <script>
     const clockEl = document.getElementById("clock");
-    const updateClock = () => {
-      clockEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    };
-    updateClock();
-    setInterval(updateClock, 15000);
+    const updateClock = () => { clockEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); };
+    updateClock(); setInterval(updateClock, 15000);
 
     const eyeSlider = document.getElementById("eyeSlider");
     const mouthSlider = document.getElementById("mouthSlider");
     const yawSlider = document.getElementById("yawSlider");
     const pitchSlider = document.getElementById("pitchSlider");
     const closedSlider = document.getElementById("closedSlider");
+    const lumaSlider = document.getElementById("lumaSlider");
+    const speedSlider = document.getElementById("speedSlider");
+    const irToggle = document.getElementById("irToggle");
+    const faceToggle = document.getElementById("faceToggle");
+
     const alertBanner = document.getElementById("alertBanner");
     const alertMessage = document.getElementById("alertMessage");
     const stateText = document.getElementById("stateText");
     const scoreVal = document.getElementById("scoreVal");
+    const vigilanceVal = document.getElementById("vigilanceVal");
+    const perclosVal = document.getElementById("perclosVal");
     const energyFill = document.getElementById("energyFill");
     const muteBtn = document.getElementById("muteBtn");
-    let alarmMuted = false;
-    let audioCtx = null;
-    let lastBeep = 0;
 
-    muteBtn.addEventListener("click", () => {
-      alarmMuted = !alarmMuted;
-      muteBtn.textContent = alarmMuted ? "Unmute Alarm" : "Mute Alarm";
-    });
+    let alarmMuted = false, audioCtx = null, lastBeep = 0;
+    let perclosWindow = [], vigilance = 98.0;
+    let historyEar = [], historyPerclos = [], historyVig = [], telemetryLog = [];
+    let simTimer = null;
 
-    function playBeep() {
+    muteBtn.onclick = () => { alarmMuted = !alarmMuted; muteBtn.textContent = alarmMuted ? "Unmute Alarm" : "Mute Alarm"; };
+
+    function playBeep(freq = 880) {
       if (alarmMuted) return;
       const now = Date.now();
-      if (now - lastBeep < 2500) return;
+      if (now - lastBeep < 2200) return;
       lastBeep = now;
       try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = 880;
-        gain.gain.value = 0.08;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        setTimeout(() => osc.stop(), 180);
+        const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.value = freq; gain.gain.value = 0.08;
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); setTimeout(() => osc.stop(), 180);
       } catch (_) {}
     }
 
-    function evaluateAlertness(eye, mouth, yaw, pitch, closedFrames, threshold = 10) {
-      let score = 10.0;
-      if (eye < 0.21) score -= 4.5;
-      else if (eye < 0.26) score -= 2.0;
-      if (closedFrames > 0) score -= 4.0 * Math.min(1.0, closedFrames / threshold);
-      if (mouth > 0.60) score -= 2.5;
-      else if (mouth > 0.45) score -= 1.0;
-      const headDev = Math.max(yaw, pitch);
-      if (headDev > 0.70) score -= 5.0;
-      else if (headDev > 0.40) score -= 2.0;
-      score = Math.round(Math.max(0.0, Math.min(10.0, score)) * 10) / 10;
+    function classifyLighting(luma, irActive) {
+      if (irActive) return luma < 8 ? { regime: "PITCH_DARK", gamma: 0.50, code: "CAMERA_OCCLUDED", ok: false }
+                                    : { regime: "IR_NIGHT_ACTIVE", gamma: 1.0, code: "IR_NIGHT_ACTIVE", ok: true };
+      if (luma < 12) return { regime: "PITCH_DARK", gamma: 0.45, code: "CAMERA_OCCLUDED", ok: false };
+      if (luma < 60) return { regime: "LOW_LIGHT", gamma: 0.58, code: "LOW_LIGHT_DEGRADED", ok: true };
+      if (luma > 210) return { regime: "BRIGHT_GLARE", gamma: 1.65, code: "BRIGHT_GLARE_DEGRADED", ok: true };
+      return { regime: "OPTIMAL", gamma: 1.0, code: "OK", ok: true };
+    }
 
-      if (closedFrames >= threshold || (eye < 0.21 && mouth > 0.60)) {
-        return { score, state: "Drowsy", message: "You appear really tired. Please stop safely and take a short break." };
-      }
-      if (headDev > 0.70) {
-        return { score, state: "Distracted", message: "Eyes off the road detected. Please refocus ahead." };
-      }
-      if (score < 6.0) {
-        return { score, state: "Drowsy", message: "Early fatigue signs detected. Consider refreshing yourself soon." };
-      }
-      return { score, state: "Awake", message: "" };
+    function drawChart() {
+      const cv = document.getElementById("telemetryCanvas");
+      const ctx = cv.getContext("2d");
+      const w = cv.width, h = cv.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "#162038"; ctx.lineWidth = 1;
+      for (let y = 35; y < h; y += 37) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      const plotLine = (arr, maxVal, color) => {
+        if (arr.length < 2) return;
+        ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+        arr.forEach((v, i) => {
+          const x = (i / Math.max(1, 59)) * w;
+          const y = h - 10 - Math.min(1, Math.max(0, v / maxVal)) * (h - 20);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+      plotLine(historyEar, 0.45, "#38bdf8");
+      plotLine(historyPerclos, 1.0, "#f59e0b");
+      plotLine(historyVig, 100.0, "#2dd4bf");
     }
 
     function refreshUI() {
@@ -263,70 +343,182 @@
       const yaw = parseFloat(yawSlider.value);
       const pitch = parseFloat(pitchSlider.value);
       const closed = parseInt(closedSlider.value, 10);
+      const luma = parseFloat(lumaSlider.value);
+      const speed = parseFloat(speedSlider.value);
+      const ir = irToggle.checked;
+      const faceOk = faceToggle.checked;
 
       document.getElementById("eyeLbl").textContent = eye.toFixed(2);
       document.getElementById("mouthLbl").textContent = mouth.toFixed(2);
       document.getElementById("yawLbl").textContent = yaw.toFixed(2);
       document.getElementById("pitchLbl").textContent = pitch.toFixed(2);
       document.getElementById("closedLbl").textContent = String(closed);
+      document.getElementById("lumaLbl").textContent = String(luma);
+      document.getElementById("speedLbl").textContent = String(speed);
 
       document.getElementById("mEye").textContent = eye.toFixed(2);
       document.getElementById("mMouth").textContent = mouth.toFixed(2);
-      document.getElementById("mYaw").textContent = yaw.toFixed(2);
-      document.getElementById("mPitch").textContent = pitch.toFixed(2);
+      document.getElementById("mPose").textContent = `${Math.round(yaw * 38)}° / ${Math.round(-pitch * 26)}°`;
 
-      const res = evaluateAlertness(eye, mouth, yaw, pitch, closed);
-      scoreVal.textContent = res.score.toFixed(1);
-      energyFill.style.width = `${res.score * 10}%`;
-      stateText.textContent = res.state;
-      stateText.className = res.state.toLowerCase();
+      const light = classifyLighting(luma, ir);
+      const degraded = light.regime === "LOW_LIGHT" || light.regime === "BRIGHT_GLARE";
+
+      const isClosed = eye < 0.22 || closed >= 3;
+      perclosWindow.push(isClosed ? 1 : 0);
+      if (perclosWindow.length > 40) perclosWindow.shift();
+      const perclos = perclosWindow.reduce((a, b) => a + b, 0) / perclosWindow.length;
+      perclosVal.textContent = `${(perclos * 100).toFixed(1)}%`;
+
+      // Dynamic modality weights
+      let wCnn = degraded ? 14 : 26, wGeom = 32, wTemp = 30, wPose = 12;
+      if (degraded) { wGeom += 7; wTemp += 5; }
+      const sumW = wCnn + wGeom + wTemp + wPose;
+      const pCnn = Math.round((wCnn / sumW) * 100), pGeom = Math.round((wGeom / sumW) * 100),
+            pTemp = Math.round((wTemp / sumW) * 100), pPose = 100 - pCnn - pGeom - pTemp;
+      document.getElementById("wCnnLbl").textContent = `${pCnn}%`; document.getElementById("wCnnBar").style.width = `${pCnn}%`;
+      document.getElementById("wGeomLbl").textContent = `${pGeom}%`; document.getElementById("wGeomBar").style.width = `${pGeom}%`;
+      document.getElementById("wTempLbl").textContent = `${pTemp}%`; document.getElementById("wTempBar").style.width = `${pTemp}%`;
+      document.getElementById("wPoseLbl").textContent = `${pPose}%`; document.getElementById("wPoseBar").style.width = `${pPose}%`;
+
+      let score = 10.0;
+      if (eye < 0.21) score -= 4.5; else if (eye < 0.26) score -= 2.0;
+      if (closed > 0) score -= 4.0 * Math.min(1.0, closed / 10.0);
+      if (mouth > 0.60) score -= 2.5; else if (mouth > 0.45) score -= 1.0;
+      const headDev = Math.max(yaw, pitch);
+      if (headDev > 0.70) score -= 5.0; else if (headDev > 0.40) score -= 2.0;
+      if (perclos >= 0.20) score -= 2.2;
+      score = Math.round(Math.max(0.0, Math.min(10.0, score)) * 10) / 10;
+
+      let state = "Awake", level = "L0_NOMINAL", pattern = "NOMINAL_FOCUSED", dispatch = "STANDBY", msg = "";
+      if (!light.ok || !faceOk) {
+        state = "No Face"; level = "L2_ACTIVE_WARNING"; pattern = "SENSOR_BLIND"; dispatch = "SENSOR_ALERT";
+        vigilance = Math.max(15, vigilance - 4.0);
+        msg = !light.ok ? "Camera occluded or pitch black — Sensor Fail-Safe alert active!" : "Driver face absent — check camera framing or posture.";
+      } else if (closed >= 10 || (eye < 0.18 && closed >= 5) || perclos >= 0.28) {
+        state = "Critical Microsleep"; level = "L3_CRITICAL_INTERVENTION"; pattern = "MICROSLEEP_HAZARD"; dispatch = "FLEET_EVENT_QUEUED";
+        vigilance = Math.max(0, vigilance - 8.5);
+        msg = "URGENT: Critical Microsleep / high PERCLOS detected! Pull over safely immediately.";
+      } else if (headDev > 0.70) {
+        state = "Distracted"; level = "L2_ACTIVE_WARNING"; pattern = "DISTRACTION_HABIT"; dispatch = "CABIN_ALERT";
+        vigilance = Math.max(25, vigilance - 3.0);
+        msg = "Eyes off the forward road path detected. Refocus ahead.";
+      } else if (score < 5.5 || perclos >= 0.20 || (eye < 0.21 && mouth > 0.60)) {
+        state = "Drowsy"; level = speed >= 60 && perclos >= 0.22 ? "L3_CRITICAL_INTERVENTION" : "L2_ACTIVE_WARNING";
+        pattern = "FATIGUE_TRENDING"; dispatch = level.startsWith("L3") ? "FLEET_EVENT_QUEUED" : "CABIN_ALERT";
+        vigilance = Math.max(15, vigilance - 4.0);
+        msg = "Strong fatigue cues detected. Please stop safely and take a rest break.";
+      } else if (mouth > 0.60 || perclos >= 0.12 || degraded) {
+        state = "Early Fatigue"; level = "L1_ADVISORY"; pattern = "FATIGUE_TRENDING";
+        vigilance = Math.max(45, vigilance - 1.0);
+      } else {
+        vigilance = Math.min(100, vigilance + 0.6);
+      }
+
+      scoreVal.textContent = score.toFixed(1);
+      vigilanceVal.textContent = vigilance.toFixed(1);
+      energyFill.style.width = `${score * 10}%`;
+      stateText.textContent = state;
+      stateText.className = state === "Awake" ? "" : (state === "Distracted" || state === "Early Fatigue" ? "distracted" : "drowsy");
+
+      const tierBadge = document.getElementById("safetyTierBadge");
+      tierBadge.textContent = level;
+      tierBadge.className = `pill ${level === "L0_NOMINAL" ? "pill-ok" : (level === "L1_ADVISORY" ? "pill-warn" : "pill-danger")}`;
+
+      const sensorBadge = document.getElementById("sensorBadge");
+      sensorBadge.textContent = `SENSOR: ${light.regime}`;
+      sensorBadge.className = `pill ${light.ok ? (degraded ? "pill-warn" : "pill-ok") : "pill-danger"}`;
+
+      document.getElementById("lightingBadge").textContent = `${light.regime} (Luma ${luma})`;
+      document.getElementById("mSensorCode").textContent = faceOk ? light.code : "NO_FACE_TIMEOUT";
+      document.getElementById("mSensorCode").style.color = (light.ok && faceOk) ? "#4ade80" : "#fca5a5";
+      document.getElementById("mExposure").textContent = `${light.regime} (γ=${light.gamma})`;
+      document.getElementById("mPattern").textContent = pattern;
+      document.getElementById("mDispatch").textContent = dispatch;
 
       alertBanner.className = "alert-banner";
-      if (res.state === "Drowsy") {
-        alertBanner.classList.add("drowsy");
-        alertMessage.textContent = res.message;
-        playBeep();
-      } else if (res.state === "Distracted") {
-        alertBanner.classList.add("distracted");
-        alertMessage.textContent = res.message;
+      if (level.startsWith("L3") || state === "Drowsy" || state === "Critical Microsleep" || state === "No Face") {
+        alertBanner.classList.add("drowsy"); alertMessage.textContent = msg; playBeep(level.startsWith("L3") ? 1040 : 880);
+      } else if (state === "Distracted") {
+        alertBanner.classList.add("distracted"); alertMessage.textContent = msg; playBeep(720);
       }
+
+      historyEar.push(eye); if (historyEar.length > 60) historyEar.shift();
+      historyPerclos.push(perclos); if (historyPerclos.length > 60) historyPerclos.shift();
+      historyVig.push(vigilance); if (historyVig.length > 60) historyVig.shift();
+      drawChart();
+
+      telemetryLog.push({ ts: new Date().toISOString(), state, level, score, vigilance: Math.round(vigilance * 10)/10, perclos: Math.round(perclos*1000)/1000, lighting: light.regime, eye, mouth, luma });
+      if (telemetryLog.length > 400) telemetryLog.shift();
     }
 
-    [eyeSlider, mouthSlider, yawSlider, pitchSlider, closedSlider].forEach((el) =>
-      el.addEventListener("input", refreshUI)
-    );
-    refreshUI();
+    [eyeSlider, mouthSlider, yawSlider, pitchSlider, closedSlider, lumaSlider, speedSlider].forEach(el => el.addEventListener("input", refreshUI));
+    [irToggle, faceToggle].forEach(el => el.addEventListener("change", refreshUI));
 
-    const toggleBtn = document.getElementById("toggleBtn");
-    const webcamEl = document.getElementById("webcam");
-    const placeholder = document.getElementById("placeholder");
-    const modeBadge = document.getElementById("modeBadge");
+    document.querySelectorAll(".sim-btn").forEach(btn => {
+      btn.onclick = () => {
+        if (simTimer) clearInterval(simTimer);
+        document.querySelectorAll(".sim-btn").forEach(b => b.classList.remove("active-sim"));
+        btn.classList.add("active-sim");
+        const sc = btn.dataset.sc;
+        let tick = 0;
+        simTimer = setInterval(() => {
+          tick++;
+          faceToggle.checked = true; irToggle.checked = false;
+          if (sc === "alert_highway") {
+            eyeSlider.value = (tick % 18 === 0) ? 0.17 : 0.35; mouthSlider.value = 0.14; yawSlider.value = 0.10; pitchSlider.value = 0.06; closedSlider.value = (tick % 18 === 0) ? 1 : 0; lumaSlider.value = 140;
+          } else if (sc === "gradual_fatigue") {
+            eyeSlider.value = tick < 12 ? 0.34 : (tick < 24 ? 0.23 : 0.16);
+            mouthSlider.value = (tick > 14 && tick < 28) ? 0.68 : 0.18;
+            closedSlider.value = tick < 20 ? 1 : Math.min(9, tick - 18); lumaSlider.value = 115;
+          } else if (sc === "microsleep_episode") {
+            eyeSlider.value = (tick > 10 && tick < 25) ? 0.12 : 0.34;
+            closedSlider.value = (tick > 10 && tick < 25) ? 12 : 0;
+            pitchSlider.value = (tick > 10 && tick < 25) ? 0.78 : 0.08; lumaSlider.value = 128;
+          } else if (sc === "distracted_phone_glance") {
+            eyeSlider.value = 0.33; yawSlider.value = (tick > 8 && tick < 24) ? 0.92 : 0.08; closedSlider.value = 0; lumaSlider.value = 132;
+          } else if (sc === "low_light_degradation") {
+            lumaSlider.value = 32; eyeSlider.value = tick > 15 ? 0.17 : 0.33; closedSlider.value = tick > 15 ? 6 : 0;
+          } else if (sc === "bright_glare_sunlight") {
+            lumaSlider.value = 230; eyeSlider.value = tick > 15 ? 0.18 : 0.32; closedSlider.value = tick > 15 ? 5 : 0;
+          }
+          refreshUI();
+          if (tick > 35) tick = 0;
+        }, 250);
+      };
+    });
+
+    document.getElementById("stopSimBtn").onclick = () => {
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      document.querySelectorAll(".sim-btn").forEach(b => b.classList.remove("active-sim"));
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      const lines = telemetryLog.map(r => JSON.stringify(r)).join("\n");
+      const blob = new Blob([lines], { type: "application/jsonl" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "dms_v3_telemetry.jsonl"; a.click();
+    };
+
+    const toggleBtn = document.getElementById("toggleBtn"), webcamEl = document.getElementById("webcam"),
+          placeholder = document.getElementById("placeholder"), modeBadge = document.getElementById("modeBadge");
     let stream = null;
-
-    toggleBtn.addEventListener("click", async () => {
+    toggleBtn.onclick = async () => {
       if (stream) {
-        stream.getTracks().forEach((t) => t.stop());
-        stream = null;
-        webcamEl.srcObject = null;
-        webcamEl.style.display = "none";
-        placeholder.style.display = "block";
-        toggleBtn.textContent = "START CAMERA";
-        toggleBtn.classList.remove("running");
-        modeBadge.textContent = "Simulation Mode";
-        return;
+        stream.getTracks().forEach(t => t.stop()); stream = null; webcamEl.srcObject = null;
+        webcamEl.style.display = "none"; placeholder.style.display = "block";
+        toggleBtn.textContent = "START CAMERA"; toggleBtn.classList.remove("running");
+        modeBadge.textContent = "Simulation Mode"; return;
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        webcamEl.srcObject = stream;
-        webcamEl.style.display = "block";
-        placeholder.style.display = "none";
-        toggleBtn.textContent = "STOP CAMERA";
-        toggleBtn.classList.add("running");
+        webcamEl.srcObject = stream; webcamEl.style.display = "block"; placeholder.style.display = "none";
+        toggleBtn.textContent = "STOP CAMERA"; toggleBtn.classList.add("running");
         modeBadge.textContent = "Live Camera Preview";
-      } catch (err) {
-        placeholder.innerHTML = "Camera access unavailable in this browser context. You can continue testing all states with the simulation sliders below.";
+      } catch (_) {
+        placeholder.innerHTML = "Camera access unavailable in this browser context. Use the Live Simulators or sliders below.";
       }
-    });
+    };
+
+    refreshUI();
   </script>
 </body>
 </html>
