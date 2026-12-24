@@ -1,0 +1,10 @@
+.git/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+runs/
+data/
+docs/original_report_aaa_merged.pdf
+*.jsonl
+alert_frame.jpg

@@ -85,6 +85,28 @@ def export_tflite_model(model, output_path: Path, quantize_int8: bool = True) ->
     return output_path
 
 
+def export_onnx_model(model, output_path: Path, opset: int = 15) -> Path:
+    """Convert trained Keras CNN to ONNX graph for Jetson/Edge Linux runtimes."""
+    import tensorflow as tf
+    import tf2onnx
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    raw_shape = getattr(model, "input_shape", (None, 24, 24, 1))
+    if isinstance(raw_shape, list):
+        raw_shape = raw_shape[0]
+    spec_shape = (None, 24, 24, 1) if not raw_shape or len(raw_shape) != 4 else (None, int(raw_shape[1] or 24), int(raw_shape[2] or 24), int(raw_shape[3] or 1))
+    input_spec = (tf.TensorSpec(spec_shape, tf.float32, name="eye_gray"),)
+    model_proto, _ = tf2onnx.convert.from_keras(
+        model,
+        input_signature=input_spec,
+        opset=opset,
+        output_path=str(output_path),
+    )
+    if not output_path.is_file():
+        output_path.write_bytes(model_proto.SerializeToString())
+    return output_path
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Train Eye Open/Closed CNN (v3)")
     parser.add_argument("--data_dir", type=str, required=True, help="Dataset root (Closed/ and Open/)")
@@ -95,6 +117,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42, help="Random seed")
     parser.add_argument("--augment", action="store_true", help="Enable training-only flip & lighting augmentation")
     parser.add_argument("--export_tflite", type=str, default=None, help="Optional .tflite edge output path")
+    parser.add_argument("--export_onnx", type=str, default=None, help="Optional .onnx edge output path")
+    parser.add_argument("--edge_manifest", type=str, default=None, help="Optional JSON edge deployment manifest path")
     parser.add_argument("--metrics_out", type=str, default=None, help="Optional JSON evaluation summary path")
     return parser.parse_args()
 
@@ -169,9 +193,35 @@ def main() -> None:
     model.save(out_path)
     print(f"\n[OK] Saved trained model to {out_path}")
 
+    tflite_out = None
     if args.export_tflite:
         tflite_out = export_tflite_model(model, Path(args.export_tflite))
         print(f"[OK] Exported quantized TFLite edge model to {tflite_out}")
+
+    onnx_out = None
+    if args.export_onnx:
+        onnx_out = export_onnx_model(model, Path(args.export_onnx))
+        print(f"[OK] Exported ONNX edge model to {onnx_out}")
+
+    if args.edge_manifest:
+        try:
+            from .edge_runtime import build_edge_manifest
+        except ImportError:
+            from edge_runtime import build_edge_manifest
+
+        manifest_model = onnx_out or tflite_out or out_path
+        manifest_fmt = "onnx" if onnx_out else ("tflite" if tflite_out else "keras")
+        manifest_path = Path(args.edge_manifest)
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        total_params = int(model.count_params()) if hasattr(model, "count_params") else 36642
+        manifest = build_edge_manifest(
+            Path(manifest_model),
+            runtime_format=manifest_fmt,
+            rescaling_embedded=True,
+            total_params=total_params,
+        )
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        print(f"[OK] Saved edge deployment manifest to {manifest_path}")
 
     if args.metrics_out:
         metrics_path = Path(args.metrics_out)

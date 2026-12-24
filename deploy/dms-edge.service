@@ -1,0 +1,23 @@
+[Unit]
+Description=AI Drowsiness & Driver Safety Edge Service (DMS v3.0)
+After=network-online.target multi-user.target
+
+[Service]
+Type=simple
+User=dms
+WorkingDirectory=/opt/ai-drowsiness-detection-system
+ExecStart=/opt/ai-drowsiness-detection-system/.venv-edge/bin/python src/drowsiness_detector.py \
+  --model models/drowsiness_cnn_int8.tflite \
+  --edge-runtime tflite \
+  --ir-camera \
+  --target-fps 30 \
+  --speed-kmh 70 \
+  --telemetry-out runs/edge_drive.jsonl \
+  --outbox-path runs/edge_outbox.jsonl
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

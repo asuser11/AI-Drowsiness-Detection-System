@@ -25,11 +25,13 @@ from pathlib import Path
 from typing import Optional
 
 try:
+    from .edge_runtime import EdgeEyeClassifier, EdgeResourceGuard, OfflineAlertSpool
     from .fusion import MultimodalFusionEngine, ObservationFrame
     from .safety_rules import SafetyRuleEngine, VehicleContext
     from .telemetry import AsyncTelemetryWriter, SCENARIOS, run_simulation
     from .vision_backend import FaceMeshBackend, adaptive_enhance_gray
 except ImportError:
+    from edge_runtime import EdgeEyeClassifier, EdgeResourceGuard, OfflineAlertSpool
     from fusion import MultimodalFusionEngine, ObservationFrame
     from safety_rules import SafetyRuleEngine, VehicleContext
     from telemetry import AsyncTelemetryWriter, SCENARIOS, run_simulation
@@ -102,14 +104,32 @@ def _preprocess_eye_roi(roi_bgr, size: int = 24, rescale: bool = False):
     return tensor.reshape(1, size, size, 1)
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Real-Time Multi-Modal Driver Drowsiness & Safety System (v3)")
     parser.add_argument("--camera", type=int, default=0, help="Webcam index (default: 0)")
     parser.add_argument(
         "--model",
         type=str,
         default="models/drowsiness_cnn.keras",
-        help="Optional Keras CNN path (.keras/.h5). MediaPipe mode can run geometry-only if omitted.",
+        help="Optional eye CNN path (.tflite/.onnx/.keras/.h5). MediaPipe mode can run geometry-only if omitted.",
+    )
+    parser.add_argument(
+        "--edge-runtime",
+        choices=("auto", "tflite", "onnx", "keras"),
+        default="auto",
+        help="Edge runtime engine for eye CNN (.tflite/.onnx/.keras, default: auto)",
+    )
+    parser.add_argument(
+        "--target-fps",
+        type=float,
+        default=30.0,
+        help="Target real-time loop FPS for EdgeResourceGuard adaptive stride (default: 30.0)",
+    )
+    parser.add_argument(
+        "--outbox-path",
+        type=str,
+        default="runs/edge_outbox.jsonl",
+        help="Offline L3 fleet alert spool JSONL path (default: runs/edge_outbox.jsonl)",
     )
     parser.add_argument("--backend", choices=("auto", "mediapipe", "haar"), default="auto", help="Facial sensing backend")
     parser.add_argument("--cascades", type=str, default=None, help="Optional Haar cascade XML directory")
@@ -126,7 +146,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--json", action="store_true", help="Print simulation output as formatted JSON")
     parser.add_argument("--serve", action="store_true", help="Start FastAPI telemetry & DMS cockpit server")
     parser.add_argument("--port", type=int, default=8000, help="Server port when --serve is set (default: 8000)")
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def _predict_eye_closed_prob(model, roi_bgr, rescale_input: bool, adaptive_lighting: bool = True, ir_mode: bool = False) -> Optional[float]:
@@ -142,6 +162,8 @@ def _predict_eye_closed_prob(model, roi_bgr, rescale_input: bool, adaptive_light
         roi_in = roi_bgr
 
     tensor = _preprocess_eye_roi(roi_in, rescale=rescale_input)
+    if hasattr(model, "predict_closed_prob"):
+        return float(model.predict_closed_prob(tensor))
     if callable(model):
         try:
             probs = model(tensor, training=False)
@@ -186,12 +208,9 @@ def main() -> int:
     model = None
     rescale_input = False
     if model_path.is_file():
-        from tensorflow.keras.models import load_model
-
-        model = load_model(str(model_path))
-        has_internal_rescaling = _model_has_rescaling_layer(model)
-        rescale_input = not has_internal_rescaling
-        print(f"[INFO] Loaded CNN '{model_path}' (rescaling_embedded={has_internal_rescaling}).")
+        model = EdgeEyeClassifier(str(model_path), runtime=args.edge_runtime)
+        rescale_input = bool(model.rescale_input)
+        print(f"[INFO] Loaded eye CNN '{model_path}' (runtime={model.runtime}, rescale_input={rescale_input}).")
     else:
         print(f"[WARN] Model '{model_path}' not found; running geometry-only mode if MediaPipe is active.")
 
@@ -210,7 +229,7 @@ def main() -> int:
 
     if mesh_backend is None:
         if model is None:
-            print("[ERROR] Haar backend requires a trained Keras CNN model (--model).")
+            print("[ERROR] Haar backend requires a trained eye CNN model (--model).")
             return 1
         face_cascade = _load_haar_cascade(args.cascades, "haarcascade_frontalface_alt.xml")
         left_eye_cascade = _load_haar_cascade(args.cascades, "haarcascade_lefteye_2splits.xml")
@@ -232,20 +251,31 @@ def main() -> int:
     )
 
     telemetry_writer = AsyncTelemetryWriter(args.telemetry_out) if args.telemetry_out else None
+    resource_guard = EdgeResourceGuard(target_fps=args.target_fps)
+    alert_spool = OfflineAlertSpool(spool_path=args.outbox_path)
 
     font = cv2.FONT_HERSHEY_SIMPLEX
     t0 = time.monotonic()
     last_alarm_ts = 0.0
     last_snapshot_ts = 0.0
+    frame_idx = 0
+    frame_stride = 1
+    edge_snapshot = None
+    outbox_pending = alert_spool.pending_count()
     output_dir = Path.cwd()
 
-    print("[INFO] DMS v3.0 running. Press 'q' to quit.")
+    print(f"[INFO] DMS v3.1 running (target_fps={args.target_fps}, edge_runtime={args.edge_runtime}). Press 'q' to quit.")
     try:
         while True:
             ret, frame = cap.read()
             if not ret or frame is None:
                 print("[WARN] Failed to read frame from webcam; stopping.")
                 break
+
+            frame_idx += 1
+            if frame_stride > 1 and (frame_idx % frame_stride) != 0:
+                continue
+            t_frame_start = time.monotonic()
 
             now_sec = time.monotonic() - t0
             height, width = frame.shape[:2]
@@ -323,8 +353,26 @@ def main() -> int:
                 vehicle=vehicle,
             )
 
+            if plan.fleet_alert_dispatch and plan.dispatch_payload:
+                outbox_pending = alert_spool.enqueue(plan.dispatch_payload)
+
+            loop_ms = (time.monotonic() - t_frame_start) * 1000.0
+            edge_snapshot = resource_guard.record_frame_latency(loop_ms)
+            frame_stride = edge_snapshot.recommended_stride
+
             if telemetry_writer is not None:
-                telemetry_writer.write_record({"assessment": assessment.to_dict(), "safety": plan.to_dict()})
+                telemetry_writer.write_record(
+                    {
+                        "assessment": assessment.to_dict(),
+                        "safety": plan.to_dict(),
+                        "edge": {
+                            "stride": frame_stride,
+                            "avg_loop_ms": edge_snapshot.avg_loop_ms,
+                            "cpu_temp_c": edge_snapshot.cpu_temp_c,
+                            "pending_outbox": outbox_pending,
+                        },
+                    }
+                )
 
             hud_color = (60, 220, 120) if plan.level == "L0_NOMINAL" else (
                 (0, 190, 255) if plan.level == "L1_ADVISORY" else (0, 0, 255)
@@ -341,12 +389,14 @@ def main() -> int:
                 cv2.LINE_AA,
             )
             ear_txt = f"{assessment.smoothed_ear:.3f}" if assessment.smoothed_ear is not None else "N/A"
+            temp_txt = f" | Temp:{edge_snapshot.cpu_temp_c}C" if edge_snapshot.cpu_temp_c is not None else ""
+            outbox_txt = f" | Outbox:{outbox_pending}" if outbox_pending > 0 else ""
             cv2.putText(
                 frame,
-                f"EAR:{ear_txt} | Yaw:{yaw_deg:.1f} Pitch:{pitch_deg:.1f} | {plan.sensor_health.lighting_regime} (Luma:{ambient_luma:.0f})",
+                f"EAR:{ear_txt} | Yaw:{yaw_deg:.1f} Pitch:{pitch_deg:.1f} | {plan.sensor_health.lighting_regime} | Stride:{frame_stride}x{temp_txt}{outbox_txt}",
                 (14, height - 18),
                 font,
-                0.46,
+                0.44,
                 (220, 230, 245),
                 1,
                 cv2.LINE_AA,
@@ -365,7 +415,7 @@ def main() -> int:
                 cv2.rectangle(frame, (0, 0), (width - 1, height - 1), (0, 0, 255), 4)
                 cv2.putText(frame, assessment.recommended_action[:62], (16, 36), font, 0.62, (0, 0, 255), 2, cv2.LINE_AA)
 
-            cv2.imshow("AI Drowsiness & DMS Safety v3.0", frame)
+            cv2.imshow("AI Drowsiness & DMS Safety v3.1 (Edge Ready)", frame)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
     finally:

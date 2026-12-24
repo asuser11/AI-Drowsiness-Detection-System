@@ -54,18 +54,26 @@ AI-Drowsiness-Detection-System/
 │   ├── safety_rules.py            # SensorWatchdog, DriverBehaviorProfiler & L0-L3 rule engine
 │   ├── telemetry.py               # AsyncTelemetryWriter + 6-scenario headless simulator
 │   ├── server.py                  # Optional FastAPI REST API + evaluation handlers
-│   ├── drowsiness_detector.py     # Real-time v3 runtime (webcam, --simulate, --serve)
-│   └── train_cnn.py               # 24×24 CNN training, augmentation, metrics JSON & TFLite export
+│   ├── edge_runtime.py            # TFLite INT8 / ONNX inference, thermal/stride guard & outbox spool
+│   ├── drowsiness_detector.py     # Real-time v3.1 runtime (webcam, --edge-runtime, --simulate, --serve)
+│   └── train_cnn.py               # 24×24 CNN training, augmentation, TFLite/ONNX & edge manifest export
+├── deploy/
+│   ├── docker-compose.yml         # Cockpit container service + SBC /dev/video0 edge template
+│   ├── dms-edge.service           # systemd boot-on-start service for Raspberry Pi / Jetson
+│   └── install_edge_sbc.sh        # Dedicated .venv-edge installer (tflite-runtime / onnxruntime)
 ├── web/
 │   └── index.html                 # Interactive DMS v3 Cockpit (scrolling waveform + 6 scenarios)
 ├── tests/
 │   ├── test_metrics.py            # Unit tests for BT.601, EAR, MAR & legacy scorer (6 tests)
 │   ├── test_preprocessing.py      # Headless CNN Rescaling auto-detection & scaling tests (5 tests)
-│   └── test_v3_engine.py          # v3 engine, safety, day/night, async IO & latency SLA tests
+│   ├── test_v3_engine.py          # v3 engine, safety, day/night, async IO & latency SLA tests
+│   └── test_edge.py               # Quantization, thermal guard, offline spool & container spec tests
 ├── docs/
 │   ├── Drowsiness_Detection_Report_Corrected.pdf
 │   └── original_report_aaa_merged.pdf
-├── .github/workflows/ci.yml       # Syntax, unittest suite & headless scenario smoke checks
+├── .github/workflows/ci.yml       # Syntax, shell lint, unittest suite & headless scenario smoke checks
+├── Dockerfile                     # Non-root python:3.12-slim edge/cockpit container with HEALTHCHECK
+├── .dockerignore
 ├── requirements.txt
 ├── LICENSE
 └── README.md
@@ -95,22 +103,37 @@ pip install -r requirements.txt
 python3 src/drowsiness_detector.py --serve --port 8000
 ```
 
-### 4. Train or Export Edge TFLite CNN *(Optional — requires `data/eyes/{Closed,Open}`)*
+### 4. Train or Export Edge Models (`TFLite INT8`, `ONNX`, & `edge_manifest.json`) *(Requires `data/eyes/{Closed,Open}`)*
 ```bash
 python3 src/train_cnn.py --data_dir data/eyes --augment --output models/drowsiness_cnn.keras \
-  --export_tflite models/drowsiness_cnn_int8.tflite --metrics_out runs/train_metrics.json
+  --export_tflite models/drowsiness_cnn_int8.tflite \
+  --export_onnx models/drowsiness_cnn.onnx \
+  --edge_manifest models/edge_manifest.json \
+  --metrics_out runs/train_metrics.json
 ```
 
-### 5. Run Real-Time Camera Detector (`Auto MediaPipe -> Haar Fallback`)
+### 5. Run Real-Time Camera / Edge Runtime (`Auto MediaPipe -> Haar Fallback`)
 ```bash
-python3 src/drowsiness_detector.py --model models/drowsiness_cnn.keras --ir-camera --speed-kmh 75 --telemetry-out runs/drive.jsonl
+python3 src/drowsiness_detector.py --model models/drowsiness_cnn_int8.tflite --edge-runtime tflite \
+  --ir-camera --target-fps 30 --speed-kmh 75 --telemetry-out runs/drive.jsonl --outbox-path runs/edge_outbox.jsonl
+```
+
+### 6. Production Edge Deployment (`Docker` / `Raspberry Pi & Jetson systemd`)
+```bash
+# Containerized DMS Cockpit + REST Telemetry Server
+docker compose -f deploy/docker-compose.yml up -d --build
+
+# Dedicated SBC Edge Node (Raspberry Pi / NVIDIA Jetson + USB/IR Camera)
+./deploy/install_edge_sbc.sh
+sudo cp deploy/dms-edge.service /etc/systemd/system/ && sudo systemctl enable --now dms-edge
 ```
 
 ---
 
 ## Hardware & Engineering Scope
-- **Physical Sensor Calibration:** Sub-millisecond fusion, cached photometric LUTs, and non-blocking async telemetry run without software stutter; actual physical camera FPS still depends on host webcam exposure time and OS hardware drivers.
+- **Physical Sensor Calibration:** Sub-millisecond fusion, cached photometric LUTs, adaptive frame-stride throttling (`EdgeResourceGuard`), and non-blocking async telemetry avoid software stutter; actual physical camera FPS still depends on host webcam exposure time, USB bandwidth, and OS hardware drivers.
 - **Nighttime Visibility:** Adaptive gamma + CLAHE improves contrast down to dim cabin lighting, while active **850nm Infrared (`--ir-camera`)** hardware remains recommended for pitch-dark highway cabins (`luma < 12` triggers explicit `CAMERA_OCCLUDED` fail-safe warning rather than guessing).
+- **Dead-Zone Fleet Alerting:** `OfflineAlertSpool` persists critical `L3_CRITICAL_INTERVENTION` payloads into a bounded FIFO JSONL ring buffer (`--outbox-path`, default 500 records) until cellular/fleet connectivity resumes.
 
 ---
 

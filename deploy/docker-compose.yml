@@ -1,0 +1,36 @@
+services:
+  dms-cockpit:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: ai-dms-edge-cockpit
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../models:/app/models:ro
+      - ../runs:/app/runs
+    environment:
+      - DMS_SPEED_KMH=70
+    command: ["python3", "src/drowsiness_detector.py", "--serve", "--port", "8000"]
+
+  # Optional in-vehicle camera daemon (uncomment /dev/video0 on Linux SBC / Jetson / Pi)
+  # dms-camera-edge:
+  #   build:
+  #     context: ..
+  #     dockerfile: Dockerfile
+  #   devices:
+  #     - "/dev/video0:/dev/video0"
+  #   volumes:
+  #     - ../models:/app/models:ro
+  #     - ../runs:/app/runs
+  #   command:
+  #     [
+  #       "python3", "src/drowsiness_detector.py",
+  #       "--model", "models/drowsiness_cnn_int8.tflite",
+  #       "--edge-runtime", "tflite",
+  #       "--ir-camera",
+  #       "--speed-kmh", "70",
+  #       "--telemetry-out", "runs/edge_drive.jsonl",
+  #       "--outbox-path", "runs/edge_outbox.jsonl"
+  #     ]
